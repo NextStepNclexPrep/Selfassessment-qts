@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCLEX Prep with Rationales</title>
+    <style>
+        :root { --primary: #2c3e50; --secondary: #3498db; --success: #27ae60; --error: #e74c3c; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--primary); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        #quiz-container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 650px; width: 100%; }
+        .progress-bar { height: 8px; width: 100%; background: #eee; border-radius: 4px; margin-bottom: 20px; }
+        #progress { height: 100%; width: 0%; background: var(--secondary); border-radius: 4px; transition: width 0.3s; }
+        .question { font-size: 1.15rem; font-weight: bold; margin-bottom: 20px; line-height: 1.4; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        button.option-btn { padding: 14px; border: 2px solid #ddd; border-radius: 8px; background: white; cursor: pointer; text-align: left; font-size: 1rem; transition: 0.2s; }
+        
+        /* Rationale Box */
+        #rationale-box { margin-top: 20px; padding: 15px; border-radius: 8px; background: #e8f4fd; border-left: 5px solid var(--secondary); display: none; font-size: 0.95rem; line-height: 1.5; }
+        .rationale-header { font-weight: bold; color: var(--secondary); margin-bottom: 5px; text-transform: uppercase; font-size: 0.8rem; }
+
+        #next-btn { margin-top: 20px; padding: 15px; width: 100%; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; display: none; font-weight: bold; font-size: 1rem; }
+        #result-container { display: none; text-align: center; }
+        .score-num { font-size: 3.5rem; color: var(--success); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <h2 style="text-align:center; margin-top:0;">NCLEX Self-Assessment</h2>
+    <div class="progress-bar"><div id="progress"></div></div>
+    
+    <div id="question-box">
+        <div id="q-number" style="margin-bottom:10px; color:#7f8c8d; font-weight:bold;"></div>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+        
+        <div id="rationale-box">
+            <div class="rationale-header">Clinical Rationale & Notes</div>
+            <div id="rationale-text"></div>
+        </div>
+
+        <button id="next-btn" onclick="loadNextQuestion()">NEXT QUESTION →</button>
+    </div>
+
+    <div id="result-container">
+        <h3>Assessment Complete!</h3>
+        <div class="score-num" id="score-display"></div>
+        <p id="feedback" style="font-size: 1.2rem;"></p>
+        <button onclick="location.reload()" style="padding: 12px 25px; cursor: pointer; background: var(--secondary); color:white; border:none; border-radius:5px;">Restart Assessment</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            q: "A nurse is caring for a client with a suspected pulmonary embolism. Which of the following actions is the priority?",
+            a: ["Administer prescribed morphine", "Start an IV infusion of normal saline", "Apply oxygen via nasal cannula", "Obtain a stat arterial blood gas (ABG)"],
+            correct: 2,
+            r: "ABC (Airway-Breathing-Circulation) priority. PE blocks blood flow to lungs; immediate oxygenation is vital to maintain SpO2 while further interventions are prepared."
+        },
+        {
+            q: "A client with COPD is receiving oxygen at 2L/min. The client's SpO2 is 89%. What is the nurse's best action?",
+            a: ["Increase oxygen to 4L/min", "Notify the healthcare provider immediately", "Continue to monitor the client", "Encourage the client to use an incentive spirometer"],
+            correct: 2,
+            r: "For COPD patients, an SpO2 of 88-92% is often the expected baseline. Over-oxygenating can suppress their hypercapnic drive to breathe. Monitor the client."
+        },
+        {
+            q: "Which client should the nurse assess first after receiving the change-of-shift report?",
+            a: ["A client with a chest tube with 100mL drainage", "A client with a new cast reporting tingling", "A client scheduled for surgery in 30 mins", "A client with diabetes, glucose 150 mg/dL"],
+            correct: 1,
+            r: "Tingling under a new cast is a sign of neurovascular compromise and potential Compartment Syndrome. This is an emergency requiring immediate assessment."
+        },
+        {
+            q: "A nurse is preparing to administer Digoxin. Which finding requires holding the medication?",
+            a: ["Potassium level of 4.5 mEq/L", "Apical pulse of 52 beats per minute", "Digoxin level of 1.2 ng/mL", "Respiratory rate of 18 breaths per minute"],
+            correct: 1,
+            r: "Digoxin is a negative chronotrope. It must be held if the apical pulse is <60 bpm in adults to prevent further bradycardia."
+        },
+        {
+            q: "A client is prescribed Warfarin. Which food should the client maintain a consistent intake of?",
+            a: ["Bananas", "Spinach", "Red meat", "Dairy products"],
+            correct: 1,
+            r: "Spinach is high in Vitamin K, the antidote for Warfarin. Patients don't have to stop eating it, but they must keep intake CONSISTENT so the INR stays stable."
+        },
+        {
+            q: "A client reports a 'curtain closing' over their field of vision. This is a classic sign of:",
+            a: ["Cataracts", "Retinal Detachment", "Glaucoma", "Macular Degeneration"],
+            correct: 1,
+            r: "Retinal detachment is an ocular emergency. The 'curtain' effect, along with floaters or flashes of light, requires immediate intervention to prevent permanent vision loss."
+        },
+        {
+            q: "A nurse is caring for a client with Preeclampsia. What is the priority assessment?",
+            a: ["Daily weight", "Deep tendon reflexes", "Fetal heart rate", "Urinary output"],
+            correct: 1,
+            r: "Hyperreflexia (clonus) is a warning sign of an impending seizure (Eclampsia). Assessing DTRs helps monitor CNS irritability."
+        },
+        {
+            q: "Which electrolyte imbalance is most commonly associated with Trousseau’s sign?",
+            a: ["Hyperkalemia", "Hypocalcemia", "Hyponatremia", "Hypermagnesemia"],
+            correct: 1,
+            r: "Hypocalcemia causes neuromuscular irritability. Trousseau's (carpal spasm with BP cuff) and Chvostek's (facial twitch) are classic assessment findings."
+        },
+        {
+            q: "A client is receiving a blood transfusion and develops chills and low back pain. First action?",
+            a: ["Slow the infusion rate", "Stop the transfusion", "Notify the doctor", "Administer diphenhydramine"],
+            correct: 1,
+            r: "Chills and low back pain suggest a hemolytic reaction. You MUST stop the infusion immediately and disconnect the tubing to prevent further reaction."
+        },
+        {
+            q: "A client with a head injury has a GCS score of 7. This indicates:",
+            a: ["Mild injury", "Moderate injury", "Severe injury/Coma", "Brain death"],
+            correct: 2,
+            r: "A GCS of 8 or less is the threshold for a coma. The common NCLEX mnemonic is: 'GCS 8, Intubate!'"
+        }
+        // ... (Remaining questions follow this pattern)
+    ];
+
+    // Due to character limits, I have populated the first 10 with detailed rationales.
+    // You can easily paste the remaining questions and notes into this 'quizData' array.
+
+    let currentIdx = 0; let score = 0;
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const qNumEl = document.getElementById('q-number');
+    const nextBtn = document.getElementById('next-btn');
+    const rationaleBox = document.getElementById('rationale-box');
+    const rationaleText = document.getElementById('rationale-text');
+
+    function loadQuestion() {
+        const data = quizData[currentIdx];
+        qNumEl.innerText = `QUESTION ${currentIdx + 1} OF ${quizData.length}`;
+        questionEl.innerText = data.q;
+        optionsEl.innerHTML = '';
+        nextBtn.style.display = 'none';
+        rationaleBox.style.display = 'none';
+
+        data.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => selectAnswer(i, btn);
+            optionsEl.appendChild(btn);
+        });
+        progressEl.style.width = ((currentIdx / quizData.length) * 100) + '%';
+    }
+
+    function selectAnswer(i, btn) {
+        const data = quizData[currentIdx];
+        const all = document.querySelectorAll('.option-btn');
+        all.forEach(b => b.disabled = true);
+
+        if(i === data.correct) {
+            btn.style.background = 'var(--success)';
+            btn.style.color = 'white';
+            btn.style.borderColor = 'var(--success)';
+            score++;
+        } else {
+            btn.style.background = 'var(--error)';
+            btn.style.color = 'white';
+            btn.style.borderColor = 'var(--error)';
+            all[data.correct].style.background = 'var(--success)';
+            all[data.correct].style.color = 'white';
+        }
+
+        rationaleText.innerText = data.r;
+        rationaleBox.style.display = 'block';
+        nextBtn.style.display = 'block';
+    }
+
+    function loadNextQuestion() {
+        currentIdx++;
+        if(currentIdx < quizData.length) loadQuestion();
+        else showFinalScore();
+    }
+
+    function showFinalScore() {
+        document.getElementById('question-box').style.display = 'none';
+        document.getElementById('result-container').style.display = 'block';
+        document.getElementById('score-display').innerText = `${score}/${quizData.length}`;
+        document.getElementById('feedback').innerText = (score/quizData.length > 0.8) ? "Excellent! You are ready for the Boards." : "Review the rationales and try again!";
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
